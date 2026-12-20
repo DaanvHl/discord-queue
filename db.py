@@ -342,3 +342,104 @@ def calculate_points_change(winner_avg, loser_avg):
     gain = max(MIN_GAIN, K_FACTOR + adjustment)
     loss = max(MIN_LOSS, round(K_FACTOR * LOSS_RATIO) + adjustment)
     return gain, loss
+
+
+# --- Game corrections (edit / delete a logged game) ---
+
+def get_match(match_id):
+    """A logged game as a dict (rosters parsed, player ids resolved), or None."""
+    from duos import _name_index, resolve_id  # local import: duos has no db dependency
+
+    cursor.execute(
+        "SELECT id, created_at, mode, bracket, game_map, winner, team1, team2 "
+        "FROM matches WHERE id=?",
+        (match_id,),
+    )
+    row = cursor.fetchone()
+    if not row:
+        return None
+    mid, created, mode, bracket, game_map, winner, t1, t2 = row
+    team1, team2 = json.loads(t1), json.loads(t2)
+    names = _name_index(cursor)
+    for entry in team1 + team2:
+        entry["id"] = resolve_id(entry, names)
+    return {
+        "id": mid,
+        "created_at": created,
+        "mode": mode,
+        "bracket": bracket,
+        "map": game_map,
+        "winner": winner,
+        "team1": team1,
+        "team2": team2,
+    }
+
+
+def update_match(match_id, winner, team1, team2):
+    """Overwrite a logged game's result and rosters. Commit is left to the caller."""
+    cursor.execute(
+        "UPDATE matches SET winner=?, team1=?, team2=? WHERE id=?",
+        (winner, json.dumps(team1), json.dumps(team2), match_id),
+    )
+
+
+def delete_match(match_id):
+    """Remove a logged game. Commit is left to the caller."""
+    cursor.execute("DELETE FROM matches WHERE id=?", (match_id,))
+
+
+def adjust_record(user_id, mode, outcome, sign, count_game=True):
+    """Add (sign=+1) or remove (sign=-1) one game outcome from a per-format record.
+
+    count_game=False leaves the games counter alone (used when only the outcome
+    of an existing game changes). Never drops a counter below 0.
+    """
+    column = {"win": "wins", "loss": "losses"}.get(outcome)
+    cursor.execute(
+        "INSERT OR IGNORE INTO format_stats (discord_id, mode) VALUES (?, ?)",
+        (user_id, mode),
+    )
+    sets = []
+    if count_game:
+        sets.append(f"games=MAX(0, games+{sign})")
+    if column:
+        sets.append(f"{column}=MAX(0, {column}+{sign})")
+    if sets:
+        cursor.execute(
+            f"UPDATE format_stats SET {', '.join(sets)} WHERE discord_id=? AND mode=?",
+            (user_id, mode),
+        )
+
+
+def compute_streak(user_id, bracket, before_match_id=None):
+    """Win streak in a bracket rebuilt from the game log.
+
+    Counts consecutive wins going back from the newest game (or from the game
+    just before before_match_id); draws are skipped, a loss ends it.
+    """
+    from duos import iter_matches
+
+    streak = 0
+    for m in iter_matches(cursor, newest_first=True):
+        if m["bracket"] != bracket:
+            continue
+        if before_match_id is not None and m["id"] >= before_match_id:
+            continue
+        side = next(
+            (t for t in ("team1", "team2") if any(e["id"] == user_id for e in m[t])),
+            None,
+        )
+        if side is None or m["winner"] == "draw":
+            continue
+        if m["winner"] != side:
+            break
+        streak += 1
+    return streak
+
+
+def set_streak(user_id, bracket, value):
+    cursor.execute(
+        "INSERT INTO streaks (discord_id, bracket, streak) VALUES (?, ?, ?) "
+        "ON CONFLICT(discord_id, bracket) DO UPDATE SET streak=excluded.streak",
+        (user_id, bracket, value),
+    )

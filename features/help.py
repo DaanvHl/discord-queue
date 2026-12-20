@@ -90,6 +90,13 @@ TOPICS = {
             ("/force-result `<format> <winner>`", "**(Admin/Organizer)** Set a result for the active match "
                                                   "of a format in this channel without being a captain. Shows a "
                                                   "private ✅ Confirm / ✖️ Cancel prompt; overrides any pending result."),
+            ("Game numbers", "Every finished game gets a number like **Game #0042**, shown in the result "
+                             "message, the results channel and on the website."),
+            ("/game-edit `<game> <winner>`", "**(Admin/Organizer)** Change the result of a finished game. Its "
+                                             "point change is swapped for the correct one; records, streaks and "
+                                             "rank roles are fixed and the change is logged in the results channel."),
+            ("/game-delete `<game>`", "**(Admin/Organizer)** Delete a finished game: its points, records and "
+                                      "streaks are reverted and the deletion is logged in the results channel."),
             ("Draws", "A draw counts as a game played but changes no points."),
         ],
     ),

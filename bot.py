@@ -11,7 +11,7 @@ import discord
 from discord.ext import commands
 
 from config import GUILD_ID, TOKEN
-from features import draft, help, matches, queue, registration, setups, stats
+from features import draft, games, help, matches, queue, registration, setups, stats
 from ranks import ensure_rank_roles
 from web import start_web_server
 
@@ -20,7 +20,7 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 
 # Register every feature's commands. (setups only registers a command when the
 # external setups service is configured; otherwise it's a no-op.)
-for feature in (registration, queue, draft, matches, stats, help, setups):
+for feature in (registration, queue, draft, matches, games, stats, help, setups):
     feature.setup(bot)
 
 

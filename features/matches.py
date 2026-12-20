@@ -1,4 +1,8 @@
-"""Match result reporting and confirmation: /result, /confirm, /force-result."""
+"""Match result reporting and confirmation: /result, /confirm, /force-result.
+
+Every finished game gets a game number (its id in the match log), shown as
+"Game #0042". Organizers use it with /game-edit and /game-delete (features/games.py).
+"""
 import discord
 from discord import app_commands
 
@@ -95,6 +99,7 @@ def _apply_result(match, outcome):
 
     entries1, entries2 = entries(team1), entries(team2)
     match_id = record_match(mode, bracket, match.get("map"), outcome, entries1, entries2)
+    summary = f"🎮 **Game #{match_id:04d}**\n" + summary
     log = {
         "id": match_id,
         "mode": mode,
@@ -128,7 +133,7 @@ def _build_log_embed(log):
         result, colour = "🔵 Blue Team wins", discord.Color.blue()
 
     embed = discord.Embed(
-        title=f"Match {log['id']:04d} · {log['mode']} {bracket}",
+        title=f"Game #{log['id']:04d} · {log['mode']} {bracket}",
         description=f"🗺️ Map: **{log['map'] or '—'}**\n🏆 {result}",
         colour=colour,
     )
