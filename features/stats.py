@@ -5,11 +5,12 @@ import discord
 from discord import app_commands
 
 from checks import ensure_organizer, ensure_queue_channel
-from config import BRACKET_LABELS, BRACKETS, GAME_MODES, STREAK_THRESHOLD
+from config import BRACKET_LABELS, BRACKETS, DUO_MIN_GAMES, GAME_MODES, STREAK_THRESHOLD
 from db import (
     add_points,
     commit,
     count_leaderboard,
+    cursor,
     get_bracket_record,
     get_format_stats,
     get_leaderboard,
@@ -19,6 +20,7 @@ from db import (
     is_registered,
     win_rate,
 )
+from duos import duo_rows
 from ranks import RANK_COLORS, rank_for_points, update_member_ranks
 
 BRACKET_CHOICES = [
@@ -123,14 +125,18 @@ def build_leaderboard_embed(bracket, page):
     return embed, page, total_pages
 
 
-class _LeaderboardView(discord.ui.View):
-    """Previous / Next buttons for /leaderboard. Only the person who ran it can page."""
+class _PagerView(discord.ui.View):
+    """Previous / Next buttons for a paged embed. Only the person who ran it can page.
 
-    def __init__(self, bracket, owner_id, page, total_pages):
+    render(page) must return (embed, clamped_page, total_pages).
+    """
+
+    def __init__(self, render, owner_id, page, total_pages, command):
         super().__init__(timeout=300)
-        self.bracket = bracket
+        self.render = render
         self.owner_id = owner_id
         self.page = page
+        self.command = command
         self.message = None
         self._sync_buttons(total_pages)
 
@@ -141,14 +147,14 @@ class _LeaderboardView(discord.ui.View):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
             await interaction.response.send_message(
-                "❌ Only the person who ran this can change pages — use `/leaderboard` yourself.",
+                f"❌ Only the person who ran this can change pages — use `{self.command}` yourself.",
                 ephemeral=True,
             )
             return False
         return True
 
     async def _show(self, interaction, page):
-        embed, self.page, total_pages = build_leaderboard_embed(self.bracket, page)
+        embed, self.page, total_pages = self.render(page)
         self._sync_buttons(total_pages)
         await interaction.response.edit_message(embed=embed, view=self)
 
@@ -169,6 +175,49 @@ class _LeaderboardView(discord.ui.View):
                 await self.message.edit(view=self)
             except discord.HTTPException:
                 pass
+
+
+async def _send_paged(interaction, render, command):
+    """Send page 1 of a paged embed, with buttons only when there's more than one page."""
+    embed, page, total_pages = render(0)
+    if total_pages <= 1:
+        await interaction.response.send_message(embed=embed)
+        return
+    view = _PagerView(render, interaction.user.id, page, total_pages, command)
+    await interaction.response.send_message(embed=embed, view=view)
+    view.message = await interaction.original_response()
+
+
+def build_duos_embed(rows, page, player_name=None):
+    """One page of duo rows (from duos.duo_rows). Returns (embed, page, total_pages)."""
+    total = len(rows)
+    total_pages = max(1, -(-total // LEADERBOARD_PAGE_SIZE))
+    page = max(0, min(page, total_pages - 1))
+    offset = page * LEADERBOARD_PAGE_SIZE
+
+    if player_name:
+        title = f"🤝 {player_name}'s duos"
+        empty = f"*{player_name} hasn't played on a team with anyone yet.*"
+        note = "All formats count · best win rate first"
+    else:
+        title = "🤝 Duo Leaderboard"
+        empty = f"*No duo has played {DUO_MIN_GAMES}+ games together yet.*"
+        note = f"Same team, any format · min {DUO_MIN_GAMES} games together"
+
+    embed = discord.Embed(title=title, color=discord.Color.gold())
+    if rows:
+        medals = ["🥇", "🥈", "🥉"]
+        lines = []
+        for i, r in enumerate(rows[offset:offset + LEADERBOARD_PAGE_SIZE], start=offset):
+            rank = medals[i] if i < len(medals) and not player_name else f"**{i + 1}.**"
+            pair = r["b_name"] if player_name else f"{r['a_name']} & {r['b_name']}"
+            record = f"{r['wins']}W/{r['losses']}L" + (f"/{r['draws']}D" if r["draws"] else "")
+            lines.append(f"{rank} {pair} — **{r['winrate']}%** · {record} · {r['games']} games")
+        embed.description = "\n".join(lines)
+    else:
+        embed.description = empty
+    embed.set_footer(text=f"{note} · Page {page + 1}/{total_pages}")
+    return embed, page, total_pages
 
 
 async def _apply_point_change(interaction, player, bracket, amount, sign):
@@ -229,14 +278,31 @@ def setup(bot):
         if not await ensure_queue_channel(interaction):
             return
 
-        embed, page, total_pages = build_leaderboard_embed(bracket.value, 0)
-        if total_pages <= 1:
-            await interaction.response.send_message(embed=embed)
+        await _send_paged(
+            interaction,
+            lambda page: build_leaderboard_embed(bracket.value, page),
+            "/leaderboard",
+        )
+
+    @bot.tree.command(name="duos", description="Best duos by win rate when on the same team")
+    @app_commands.describe(player="Show this player's duos instead of the overall duo ranking")
+    async def duos(interaction: discord.Interaction, player: Optional[discord.Member] = None):
+        if not await ensure_queue_channel(interaction):
             return
 
-        view = _LeaderboardView(bracket.value, interaction.user.id, page, total_pages)
-        await interaction.response.send_message(embed=embed, view=view)
-        view.message = await interaction.original_response()
+        if player is None:
+            rows = duo_rows(cursor, min_games=DUO_MIN_GAMES)
+            name = None
+        else:
+            if not is_registered(player.id):
+                await interaction.response.send_message(
+                    f"❌ {player.display_name} isn't registered.", ephemeral=True
+                )
+                return
+            rows = duo_rows(cursor, player_id=player.id)
+            name = get_player_name(player)
+
+        await _send_paged(interaction, lambda page: build_duos_embed(rows, page, name), "/duos")
 
     @bot.tree.command(
         name="punish",

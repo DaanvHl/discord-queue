@@ -84,6 +84,7 @@ def _apply_result(match, outcome):
     def entries(team):
         return [
             {
+                "id": p.id,
                 "name": get_player_name(p),
                 "before": before[p.id],
                 "after": after[p.id],

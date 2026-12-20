@@ -126,6 +126,7 @@ TOPICS = {
             ("/profile", "Show your registered name."),
             ("/stats `[player]`", "Points, rank, streaks and W/L per section and format — yours, or another player's."),
             ("/leaderboard `<section>`", "Players in a section ranked by points, 10 per page."),
+            ("/duos `[player]`", "Best duos by win rate on the same team (any format) — or one player's duos."),
             ("/punish `<player> <bracket> <amount>`", "**(Admin/Organizer)** Remove points from a player in a bracket (may downgrade their rank)."),
             ("/give `<player> <bracket> <amount>`", "**(Admin/Organizer)** Give points to a player in a bracket (may upgrade their rank)."),
         ],

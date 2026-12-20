@@ -97,6 +97,10 @@ STREAK_THRESHOLD = 3
 STREAK_BONUS_PER_WIN = 0.05
 STREAK_BONUS_MAX = 0.5
 
+# Duos: a pair needs at least this many games together (any format) to appear
+# on the /duos leaderboard and the website's duo rankings.
+DUO_MIN_GAMES = 5
+
 # Queue sizes (total players per match).
 GAME_MODES = {
     "2v2": 4,

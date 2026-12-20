@@ -240,6 +240,74 @@
   .live{display:inline-flex; align-items:center; gap:8px;}
   .live::before{content:""; width:6px; height:6px; border-radius:50%; background:var(--pos);}
 
+  /* ---------- Player links ---------- */
+  a.plink{color:inherit; text-decoration:none; transition:color .12s ease;}
+  a.plink:hover{color:var(--gold);}
+  tr[data-id]{cursor:pointer;}
+  tr[data-id]:hover .player span{color:var(--gold);}
+
+  /* ---------- Duos ---------- */
+  .duo{display:flex; align-items:center; gap:8px; font-weight:500; min-width:0; flex-wrap:wrap;}
+  .duo .amp{color:var(--faint); font-weight:400;}
+
+  /* ---------- Player profile ---------- */
+  .back{display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; text-decoration:none; margin-bottom:20px; letter-spacing:.06em; text-transform:uppercase;}
+  .back:hover{color:var(--text);}
+  .profile-head{display:flex; align-items:center; gap:20px; padding:22px 24px; margin-bottom:12px; position:relative; overflow:hidden;}
+  .profile-head::before{content:""; position:absolute; left:0; top:0; bottom:0; width:2px; background:var(--accent, var(--gold));}
+  .avatar{width:72px; height:72px; border-radius:50%; flex-shrink:0; background:var(--surface-3); border:1px solid var(--line-strong);
+    display:grid; place-items:center; font-family:var(--display); font-weight:700; font-size:26px; color:var(--muted); overflow:hidden;}
+  .avatar img{width:100%; height:100%; object-fit:cover; display:block;}
+  .profile-name{font-family:var(--display); font-weight:700; font-size:30px; line-height:1.1; margin:0; overflow-wrap:anywhere;}
+  .profile-sub{display:flex; align-items:center; gap:14px; flex-wrap:wrap; color:var(--muted); font-size:13px; margin-top:6px;}
+  .profile-sub b{color:var(--text); font-weight:500;}
+  .profile-totals{margin-left:auto; display:flex; gap:28px; text-align:right;}
+  .profile-totals .kpi-value{font-size:24px; margin-top:2px;}
+  @media (max-width:760px){
+    .profile-head{flex-wrap:wrap;}
+    .profile-totals{margin-left:0; width:100%; text-align:left; gap:24px; padding-top:14px; border-top:1px solid var(--line);}
+    .avatar{width:56px; height:56px; font-size:20px;}
+    .profile-name{font-size:24px;}
+  }
+
+  .brackets{display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:12px;}
+  @media (max-width:760px){ .brackets{grid-template-columns:1fr;} }
+  .bcard{padding:18px 20px;}
+  .bcard-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .bcard-pos{font-size:12px; color:var(--muted);}
+  .bcard-pos b{color:var(--gold); font-weight:600;}
+  .bcard .tier{margin-top:12px;}
+  .bcard-points{font-family:var(--display); font-weight:700; font-size:28px; line-height:1.1; margin-top:4px;}
+  .bcard-points small{font-size:12px; font-weight:500; color:var(--muted); letter-spacing:.1em; margin-left:6px;}
+  .bcard-meta{display:flex; gap:14px; flex-wrap:wrap; color:var(--muted); font-size:12px; margin-top:8px;}
+  .bcard-meta b{color:var(--text); font-weight:500;}
+  .streak{color:var(--gold) !important;}
+
+  .form{display:flex; gap:4px; align-items:center;}
+  .form span{width:20px; height:20px; border-radius:3px; display:grid; place-items:center; font-size:10px; font-weight:600;}
+  .form .win{background:rgba(108,192,139,.15); color:var(--pos);}
+  .form .loss{background:rgba(212,82,66,.15); color:var(--neg);}
+  .form .draw{background:var(--surface-3); color:var(--muted);}
+
+  .profile-grid{display:grid; grid-template-columns:1.5fr 1fr; gap:12px; align-items:start;}
+  .profile-grid .stack{display:flex; flex-direction:column; gap:12px;}
+  @media (max-width:900px){ .profile-grid{grid-template-columns:1fr;} }
+  .panel-head{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 18px 12px;}
+  .panel-head .count{font-size:12px;}
+
+  .hist{display:grid; grid-template-columns:4px 1fr auto; column-gap:14px; padding:11px 18px; border-top:1px solid var(--line); align-items:center;}
+  .hist .flag{align-self:stretch; border-radius:2px; background:var(--c);}
+  .hist-title{font-weight:500; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap;}
+  .hist-title .res{font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--c);}
+  .hist-title .meta{color:var(--muted); font-size:12px; font-weight:400;}
+  .hist-with{color:var(--faint); font-size:12px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .hist-with a{color:var(--muted);}
+  .hist-pts{text-align:right; white-space:nowrap;}
+  .hist-pts .after{font-size:12px; color:var(--faint); display:block;}
+  .more{display:block; width:100%; background:none; border:0; border-top:1px solid var(--line); padding:12px; color:var(--muted); font-size:12px; cursor:pointer; letter-spacing:.06em; text-transform:uppercase;}
+  .more:hover{color:var(--text);}
+  .compact td, .compact th{padding:9px 18px;}
+
   .skeleton td{color:transparent;}
   @media (prefers-reduced-motion:reduce){ *{transition:none !important;} }
 </style>
@@ -258,6 +326,7 @@
     <nav class="tabs" role="tablist" id="tabs">
       <button role="tab" data-view="leaderboard" aria-selected="true">Leaderboard</button>
       <button role="tab" data-view="matches" aria-selected="false">Matches</button>
+      <button role="tab" data-view="duos" aria-selected="false">Duos</button>
       <button role="tab" data-view="stats" aria-selected="false">Stats</button>
     </nav>
   </div>
@@ -329,6 +398,53 @@
         </div>
       </div>
       <div class="matches" id="matchesBody"></div>
+    </section>
+
+    <!-- Duos -->
+    <section class="view" id="view-duos" hidden>
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Duos</h1>
+          <p class="page-caption" id="duoCaption">Pairs ranked by win rate when on the same team, in any format.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="toolbar">
+          <label class="search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="duoSearch" placeholder="Find a player" autocomplete="off" aria-label="Find a player">
+          </label>
+          <span class="count" id="duoCount"></span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Duo</th>
+              <th class="num hide-sm">Games</th>
+              <th class="num hide-sm">W – L – D</th>
+              <th class="num">Win rate</th>
+            </tr>
+          </thead>
+          <tbody id="duoBody"></tbody>
+        </table>
+        <div class="pager" id="duoPager" hidden>
+          <span id="duoPageInfo"></span>
+          <div class="pager-btns">
+            <button class="btn" id="duoPrev">Previous</button>
+            <button class="btn" id="duoNext">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Player profile (opened via #player/<id>) -->
+    <section class="view" id="view-player" hidden>
+      <a class="back" href="#leaderboard" id="backLink">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Back
+      </a>
+      <div id="playerBody"></div>
     </section>
 
     <!-- Stats -->
@@ -415,19 +531,44 @@ function timeAgo(created){
   return t.toLocaleDateString('en-GB', {day:'numeric', month:'short'});
 }
 
-/* ---------- Tabs ---------- */
+/* Link to a player's profile; plain text when the id is unknown (old log entries). */
+const plink = (id, name) => id
+  ? `<a class="plink" href="#player/${encodeURIComponent(id)}">${esc(name)}</a>`
+  : esc(name);
+
+/* ---------- Routing (#leaderboard, #matches, #duos, #stats, #player/<id>) ---------- */
+const TABS = ['leaderboard', 'matches', 'duos', 'stats'];
+let lastTab = 'leaderboard';
+
+function route(){
+  const hash = decodeURIComponent(location.hash.slice(1));
+  let view = TABS.includes(hash) ? hash : 'leaderboard';
+  if(hash.startsWith('player/')){
+    view = 'player';
+    state.playerId = hash.slice(7);
+    $('backLink').href = '#' + lastTab;
+    $('playerBody').innerHTML = `<div class="panel empty">Loading player…</div>`;
+    loadPlayer();
+  }else{
+    lastTab = view;
+  }
+  if(view !== state.view) window.scrollTo(0, 0);
+  state.view = view;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === view));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'view-' + view);
+}
 $('tabs').addEventListener('click', e => {
   const btn = e.target.closest('button'); if(!btn) return;
-  state.view = btn.dataset.view;
-  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b === btn));
-  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'view-' + state.view);
-  history.replaceState(null, '', '#' + state.view);
+  location.hash = btn.dataset.view;
 });
-function openFromHash(){
-  const v = location.hash.slice(1);
-  const btn = document.querySelector(`#tabs button[data-view="${v}"]`);
-  if(btn) btn.click();
-}
+window.addEventListener('hashchange', route);
+
+/* Whole table rows with data-id open that player's profile. */
+document.addEventListener('click', e => {
+  if(e.target.closest('a')) return;
+  const tr = e.target.closest('tr[data-id]');
+  if(tr) location.hash = 'player/' + tr.dataset.id;
+});
 
 function bindSegmented(id, key, onChange){
   $(id).addEventListener('click', e => {
@@ -455,7 +596,7 @@ function renderPodium(){
     <div class="panel pod" style="--accent:${PODIUM[i].accent}">
       <div class="pod-pos" aria-hidden="true">${i + 1}</div>
       <div class="pod-label">${PODIUM[i].label}</div>
-      <div class="pod-name" title="${esc(r.player)}">${esc(r.player)}</div>
+      <div class="pod-name" title="${esc(r.player)}">${plink(r.id, r.player)}</div>
       <div class="tier">${chev(r.tier)}${esc(r.tier)}</div>
       <div class="pod-points">${fmt(r.points)}<small>PTS</small></div>
       <div class="pod-meta"><span><b>${r.w}</b> W</span><span><b>${r.l}</b> L</span><span><b>${r.winrate}%</b> win rate</span></div>
@@ -480,7 +621,7 @@ function renderLeaderboard(){
     $('lbBody').innerHTML = `<tr><td colspan="6" class="empty">No players match "${esc(state.query)}".</td></tr>`;
   }else{
     $('lbBody').innerHTML = slice.map(r => `
-      <tr>
+      <tr data-id="${esc(r.id)}">
         <td class="pos-cell${r.rank <= 3 ? ' top' : ''}">${r.rank}</td>
         <td><div class="player">${chev(r.tier)}<span>${esc(r.player)}</span></div></td>
         <td class="hide-sm"><span class="tier">${esc(r.tier)}</span></td>
@@ -517,7 +658,7 @@ function teamBlock(name, color, team, avgBefore, avgAfter, won){
       </div>
       ${team.map(p => `
         <div class="line">
-          <span class="name">${esc(p.name)}</span>
+          <span class="name">${plink(p.id, p.name)}</span>
           <span class="change">${p.before} → <b>${p.after}</b></span>
           ${deltaCell(p.delta)}
         </div>`).join('')}
@@ -566,13 +707,13 @@ async function loadMatches(){
 bindSegmented('mBracket', 'matchBracket', renderMatches);
 
 /* ---------- Stats ---------- */
-function barList(items, labelKey, valueKey, unit){
+function barList(items, labelKey, valueKey, unit, idKey){
   if(!items.length) return `<div class="empty">Nothing here yet.</div>`;
   const max = Math.max(...items.map(x => x[valueKey]), 1);
   return items.map((x, i) => `
     <div class="bar-row${i === 0 ? ' first' : ''}">
       <span class="i">${i + 1}</span>
-      <span class="label">${esc(x[labelKey])}</span>
+      <span class="label">${idKey ? plink(x[idKey], x[labelKey]) : esc(x[labelKey])}</span>
       <span class="val">${fmt(x[valueKey])} ${unit}</span>
       <div class="track"><div class="fill" style="width:${(x[valueKey] / max) * 100}%"></div></div>
     </div>`).join('');
@@ -598,7 +739,7 @@ async function loadStats(){
       </div>`).join('');
 
     const brackets = Object.entries(summary.per_bracket).map(([b, n]) => ({name: BRACKET_NAMES[b] || b, n}));
-    $('activeList').innerHTML = barList(active, 'player', 'games', 'games');
+    $('activeList').innerHTML = barList(active, 'player', 'games', 'games', 'id');
     $('bracketList').innerHTML = barList(brackets, 'name', 'n', 'matches');
     $('mapList').innerHTML = barList(summary.top_maps, 'map', 'games', 'matches');
   }catch(e){
@@ -606,12 +747,213 @@ async function loadStats(){
   }
 }
 
+/* ---------- Duos ---------- */
+state.duos = [];
+state.duoPage = 0;
+state.duoQuery = '';
+
+async function loadDuos(){
+  try{
+    const data = await getJSON('/api/duos');
+    state.duos = data.duos;
+    $('duoCaption').textContent =
+      `Pairs ranked by win rate when on the same team, in any format. Minimum ${data.min_games} games together.`;
+    renderDuos();
+  }catch(e){
+    $('duoBody').innerHTML = `<tr><td colspan="5" class="empty">Couldn't load duos. Retrying shortly.</td></tr>`;
+  }
+}
+
+function renderDuos(){
+  // Keep the overall position even when searching.
+  const ranked = state.duos.map((d, i) => ({...d, pos: i + 1}));
+  const q = state.duoQuery.trim().toLowerCase();
+  const list = q ? ranked.filter(d => d.a_name.toLowerCase().includes(q) || d.b_name.toLowerCase().includes(q)) : ranked;
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  state.duoPage = Math.min(state.duoPage, pages - 1);
+  const slice = list.slice(state.duoPage * PAGE_SIZE, (state.duoPage + 1) * PAGE_SIZE);
+
+  $('duoCount').textContent = q ? `${list.length} of ${ranked.length} duos` : `${ranked.length} ${ranked.length === 1 ? 'duo' : 'duos'}`;
+  if(!ranked.length){
+    $('duoBody').innerHTML = `<tr><td colspan="5" class="empty">No duo has played enough games together yet.</td></tr>`;
+  }else if(!slice.length){
+    $('duoBody').innerHTML = `<tr><td colspan="5" class="empty">No duos with "${esc(state.duoQuery)}".</td></tr>`;
+  }else{
+    $('duoBody').innerHTML = slice.map(d => `
+      <tr>
+        <td class="pos-cell${d.pos <= 3 ? ' top' : ''}">${d.pos}</td>
+        <td><div class="duo">${plink(d.a, d.a_name)}<span class="amp">&amp;</span>${plink(d.b, d.b_name)}</div></td>
+        <td class="num hide-sm">${d.games}</td>
+        <td class="num record hide-sm"><b>${d.wins}</b> – ${d.losses} – ${d.draws}</td>
+        <td><div class="wr"><div class="wr-track"><div class="wr-fill" style="width:${d.winrate}%"></div></div><span class="wr-val">${d.winrate}%</span></div></td>
+      </tr>`).join('');
+  }
+  $('duoPager').hidden = pages <= 1;
+  $('duoPageInfo').textContent = `Page ${state.duoPage + 1} of ${pages}`;
+  $('duoPrev').disabled = state.duoPage === 0;
+  $('duoNext').disabled = state.duoPage >= pages - 1;
+}
+$('duoSearch').addEventListener('input', e => { state.duoQuery = e.target.value; state.duoPage = 0; renderDuos(); });
+$('duoPrev').addEventListener('click', () => { state.duoPage--; renderDuos(); });
+$('duoNext').addEventListener('click', () => { state.duoPage++; renderDuos(); });
+
+/* ---------- Player profile ---------- */
+const HISTORY_STEP = 10;
+state.historyShown = HISTORY_STEP;
+state.player = null;
+
+async function loadPlayer(){
+  const id = state.playerId;
+  try{
+    const res = await fetch('/api/player/' + encodeURIComponent(id), {cache:'no-store'});
+    if(id !== state.playerId) return;  // navigated away meanwhile
+    if(res.status === 404){
+      $('playerBody').innerHTML = `<div class="panel empty">This player isn't registered.</div>`;
+      return;
+    }
+    if(!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    if(id !== state.playerId) return;
+    if(!state.player || state.player.id !== data.id) state.historyShown = HISTORY_STEP;
+    state.player = data;
+    renderPlayer();
+  }catch(e){
+    if(!state.player || state.player.id !== id)
+      $('playerBody').innerHTML = `<div class="panel empty">Couldn't load this player. Retrying shortly.</div>`;
+  }
+}
+
+function initials(name){
+  const parts = String(name).replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/);
+  return ((parts[0] || '?')[0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+}
+
+function renderPlayer(){
+  const p = state.player;
+  const o = p.overall;
+  const ranked = p.brackets.filter(b => b.points !== null);
+  const best = ranked.reduce((a, b) => (b.points > (a ? a.points : -1) ? b : a), null);
+  const RESULT = {
+    win:  {label:'Win',  color:'var(--pos)'},
+    loss: {label:'Loss', color:'var(--neg)'},
+    draw: {label:'Draw', color:'var(--faint)'},
+  };
+
+  const form = p.matches.slice(0, 10).map(m =>
+    `<span class="${m.result}" title="${RESULT[m.result].label} · ${esc(m.mode)}">${RESULT[m.result].label[0]}</span>`
+  ).join('');
+
+  const head = `
+    <div class="panel profile-head" style="--accent:${best ? tierColor(best.tier) : 'var(--gold)'}">
+      <div class="avatar">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : esc(initials(p.name))}</div>
+      <div style="flex:1 1 0; min-width:0">
+        <h1 class="profile-name">${esc(p.name)}</h1>
+        <div class="profile-sub">
+          ${best ? `<span class="tier">${chev(best.tier)}<b>${esc(best.tier)}</b>&nbsp;· best in ${BRACKET_NAMES[best.bracket]}</span>` : ''}
+          ${form ? `<span class="form" aria-label="Last ${Math.min(10, p.matches.length)} results">${form}</span>` : ''}
+        </div>
+      </div>
+      <div class="profile-totals">
+        <div><div class="kpi-label">Games</div><div class="kpi-value">${fmt(o.games)}</div></div>
+        <div><div class="kpi-label">W – L – D</div><div class="kpi-value">${o.w}–${o.l}–${o.d}</div></div>
+        <div><div class="kpi-label">Win rate</div><div class="kpi-value">${o.winrate}%</div></div>
+      </div>
+    </div>`;
+
+  const brackets = `
+    <div class="brackets">
+      ${p.brackets.map(b => `
+        <div class="panel bcard">
+          <div class="bcard-top">
+            <span class="panel-title">${BRACKET_NAMES[b.bracket]}</span>
+            ${b.position ? `<span class="bcard-pos"><b>#${b.position}</b> of ${b.of}</span>` : ''}
+          </div>
+          ${b.points !== null ? `
+            <div class="tier">${chev(b.tier)}${esc(b.tier)}</div>
+            <div class="bcard-points">${fmt(b.points)}<small>PTS</small></div>
+            <div class="bcard-meta">
+              <span><b>${b.w}</b>W <b>${b.l}</b>L${b.d ? ` <b>${b.d}</b>D` : ''}</span>
+              <span><b>${b.winrate}%</b> win rate</span>
+              ${b.streak >= 2 ? `<span class="streak">${b.streak} win streak</span>` : ''}
+            </div>` : `<div class="bcard-meta">Unranked</div>`}
+        </div>`).join('')}
+    </div>`;
+
+  const shown = p.matches.slice(0, state.historyShown);
+  const history = `
+    <div class="panel">
+      <div class="panel-head"><h2 class="panel-title">Match history</h2><span class="count">${p.matches.length} ${p.matches.length === 1 ? 'match' : 'matches'}</span></div>
+      ${shown.length ? shown.map(m => {
+        const r = RESULT[m.result];
+        const mates = m.teammates.length ? 'With ' + m.teammates.map(t => plink(t.id, t.name)).join(', ') : 'Solo';
+        return `
+          <div class="hist" style="--c:${r.color}">
+            <span class="flag"></span>
+            <div style="min-width:0">
+              <div class="hist-title">
+                <span class="res">${r.label}</span>
+                <span>${esc(m.mode)}</span>
+                <span class="meta">${BRACKET_NAMES[m.bracket] || esc(m.bracket)}${m.map ? ' · ' + esc(m.map) : ''} · #${String(m.id).padStart(4, '0')} · ${timeAgo(m.created_at)}</span>
+              </div>
+              <div class="hist-with">${mates}</div>
+            </div>
+            <div class="hist-pts">${deltaCell(m.delta)}<span class="after">${fmt(m.after)} pts</span></div>
+          </div>`;
+      }).join('') : `<div class="empty">No matches played yet.</div>`}
+      ${p.matches.length > state.historyShown ? `<button class="more" id="moreHistory">Show more</button>` : ''}
+    </div>`;
+
+  const partners = `
+    <div class="panel">
+      <div class="panel-head"><h2 class="panel-title">Duos</h2><span class="count">Same team, any format</span></div>
+      ${p.partners.length ? `
+        <table class="compact">
+          <thead><tr><th>Duo</th><th class="num">Games</th><th class="num">W – L</th><th class="num">Win rate</th></tr></thead>
+          <tbody>${[...p.partners].sort((x, y) => y.games - x.games || y.winrate - x.winrate).slice(0, 10).map(d => `
+            <tr data-id="${esc(d.b)}">
+              <td><div class="player"><span>${esc(d.b_name)}</span></div></td>
+              <td class="num">${d.games}</td>
+              <td class="num record"><b>${d.wins}</b> – ${d.losses}</td>
+              <td class="num">${d.winrate}%</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>` : `<div class="empty">No teammates yet.</div>`}
+    </div>`;
+
+  const formats = `
+    <div class="panel">
+      <div class="panel-head"><h2 class="panel-title">By format</h2></div>
+      ${p.formats.length ? `
+        <table class="compact">
+          <thead><tr><th>Format</th><th class="num">Games</th><th class="num">W – L – D</th><th class="num">Win rate</th></tr></thead>
+          <tbody>${p.formats.map(f => `
+            <tr>
+              <td>${esc(f.mode)}</td>
+              <td class="num">${f.games}</td>
+              <td class="num record"><b>${f.w}</b> – ${f.l} – ${f.d}</td>
+              <td class="num">${f.winrate}%</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>` : `<div class="empty">No games played yet.</div>`}
+    </div>`;
+
+  $('playerBody').innerHTML = head + brackets +
+    `<div class="profile-grid">${history}<div class="stack">${partners}${formats}</div></div>`;
+  document.title = `${p.name} — Wrong Way`;
+
+  const more = $('moreHistory');
+  if(more) more.addEventListener('click', () => { state.historyShown += HISTORY_STEP; renderPlayer(); });
+}
+
 /* ---------- Refresh ---------- */
 async function refresh(){
-  await Promise.allSettled([loadLeaderboard(), loadMatches(), loadStats()]);
+  const jobs = [loadLeaderboard(), loadMatches(), loadDuos(), loadStats()];
+  if(state.view === 'player') jobs.push(loadPlayer());
+  await Promise.allSettled(jobs);
   $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
 }
-openFromHash();
+window.addEventListener('hashchange', () => { if(state.view !== 'player') document.title = 'Wrong Way — Ranked Ladder'; });
+route();
 refresh();
 setInterval(refresh, 30000);
 </script>
