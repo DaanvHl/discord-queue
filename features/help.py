@@ -102,8 +102,9 @@ TOPICS = {
             ("Winning / losing", "Team-average Elo. Even match ≈ **+50** to win, **−45** to lose. Beating "
                                  "a **stronger** team earns more; a **weaker** team earns less (points "
                                  "grow slowly over time and never drop below 0)."),
-            ("🔥 Win streaks", "3+ wins in a row in the **same format** boost your gains — up to **+50%** "
-                              "the longer the streak."),
+            ("🔥 Win streaks", "3+ wins in a row in the **same section** (any mix of its formats) "
+                              "boost your gains — up to **+50%** the longer the streak. A loss in "
+                              "that section resets it."),
             ("Rank ladder", "**Iron** (<500) → **Bronze** (500) → **Silver** (750, start) → "
                             "**Gold** (1250) → **Platinum** (1500) → **Diamond** (1750) → "
                             "**Emerald** (2000) → **Ruby** (2250). Higher ranks step every 250."),
@@ -123,8 +124,8 @@ TOPICS = {
             ("/sync-roles", "**(Admin/Organizer)** Re-sync rank roles for every registered player (handy after "
                             "a rank-role change)."),
             ("/profile", "Show your registered name."),
-            ("/stats", "Your points, rank and W/L for each section and format."),
-            ("/leaderboard `<section>`", "Top 10 players in a section, with W/L."),
+            ("/stats `[player]`", "Points, rank, streaks and W/L per section and format — yours, or another player's."),
+            ("/leaderboard `<section>`", "Players in a section ranked by points, 10 per page."),
             ("/punish `<player> <bracket> <amount>`", "**(Admin/Organizer)** Remove points from a player in a bracket (may downgrade their rank)."),
             ("/give `<player> <bracket> <amount>`", "**(Admin/Organizer)** Give points to a player in a bracket (may upgrade their rank)."),
         ],

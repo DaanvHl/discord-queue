@@ -73,7 +73,19 @@ def _init_schema():
     )
     """)
 
-    # Migration: add the streak column if an older format_stats table predates it.
+    # Current win streak per (player, bracket). A streak spans every format in the
+    # bracket (e.g. 4v4/5v5/6v6 all count toward the medium streak).
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS streaks (
+        discord_id INTEGER NOT NULL,
+        bracket TEXT NOT NULL,
+        streak INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (discord_id, bracket)
+    )
+    """)
+
+    # Migration: add the (now unused) per-format streak column if an older
+    # format_stats table predates it, so old databases keep a consistent schema.
     existing_columns = [row[1] for row in cursor.execute("PRAGMA table_info(format_stats)")]
     if "streak" not in existing_columns:
         cursor.execute("ALTER TABLE format_stats ADD COLUMN streak INTEGER NOT NULL DEFAULT 0")
@@ -135,6 +147,7 @@ def unregister_player(user_id):
     """Delete a player and all their progress (ratings + per-format records)."""
     cursor.execute("DELETE FROM ratings WHERE discord_id=?", (user_id,))
     cursor.execute("DELETE FROM format_stats WHERE discord_id=?", (user_id,))
+    cursor.execute("DELETE FROM streaks WHERE discord_id=?", (user_id,))
     cursor.execute("DELETE FROM players WHERE discord_id=?", (user_id,))
     db.commit()
 
@@ -183,7 +196,7 @@ def add_points(user_id, bracket, delta) -> int:
     return new_total
 
 
-def get_leaderboard(bracket, limit=10):
+def get_leaderboard(bracket, limit=10, offset=0):
     """Return [(username, discord_id, points), ...] for a bracket, highest first."""
     cursor.execute(
         """
@@ -191,36 +204,63 @@ def get_leaderboard(bracket, limit=10):
         FROM ratings r
         JOIN players p ON p.discord_id = r.discord_id
         WHERE r.bracket = ?
-        ORDER BY r.points DESC
-        LIMIT ?
+        ORDER BY r.points DESC, p.username COLLATE NOCASE
+        LIMIT ? OFFSET ?
         """,
-        (bracket, limit),
+        (bracket, limit, offset),
     )
     return cursor.fetchall()
+
+
+def count_leaderboard(bracket) -> int:
+    """Number of registered players with a rating in a bracket."""
+    cursor.execute(
+        """
+        SELECT COUNT(*)
+        FROM ratings r
+        JOIN players p ON p.discord_id = r.discord_id
+        WHERE r.bracket = ?
+        """,
+        (bracket,),
+    )
+    return cursor.fetchone()[0]
 
 
 # --- Records / streaks ---
 
 def record_game(user_id, mode, outcome):
-    """Update a player's per-format record. outcome is 'win', 'loss', or 'draw'.
+    """Update a player's per-format record and their bracket win streak.
 
-    A win extends the streak, a loss resets it, a draw leaves it unchanged.
+    outcome is 'win', 'loss', or 'draw'. The streak is tracked per bracket (all
+    formats of a size class share it): a win extends it, a loss in any format of
+    that bracket resets it, a draw leaves it unchanged.
     """
+    bracket = get_bracket(mode)
     cursor.execute(
         "INSERT OR IGNORE INTO format_stats (discord_id, mode) VALUES (?, ?)",
         (user_id, mode),
     )
+    cursor.execute(
+        "INSERT OR IGNORE INTO streaks (discord_id, bracket) VALUES (?, ?)",
+        (user_id, bracket),
+    )
     if outcome == "win":
         cursor.execute(
-            "UPDATE format_stats SET games=games+1, wins=wins+1, streak=streak+1 "
-            "WHERE discord_id=? AND mode=?",
+            "UPDATE format_stats SET games=games+1, wins=wins+1 WHERE discord_id=? AND mode=?",
             (user_id, mode),
+        )
+        cursor.execute(
+            "UPDATE streaks SET streak=streak+1 WHERE discord_id=? AND bracket=?",
+            (user_id, bracket),
         )
     elif outcome == "loss":
         cursor.execute(
-            "UPDATE format_stats SET games=games+1, losses=losses+1, streak=0 "
-            "WHERE discord_id=? AND mode=?",
+            "UPDATE format_stats SET games=games+1, losses=losses+1 WHERE discord_id=? AND mode=?",
             (user_id, mode),
+        )
+        cursor.execute(
+            "UPDATE streaks SET streak=0 WHERE discord_id=? AND bracket=?",
+            (user_id, bracket),
         )
     else:  # draw
         cursor.execute(
@@ -243,19 +283,20 @@ def record_match(mode, bracket, game_map, winner, team1, team2):
     return cursor.lastrowid
 
 
-def get_streak(user_id, mode) -> int:
+def get_streak(user_id, bracket) -> int:
+    """Current win streak in a bracket (small / medium / large)."""
     cursor.execute(
-        "SELECT streak FROM format_stats WHERE discord_id=? AND mode=?",
-        (user_id, mode),
+        "SELECT streak FROM streaks WHERE discord_id=? AND bracket=?",
+        (user_id, bracket),
     )
     row = cursor.fetchone()
     return row[0] if row else 0
 
 
 def get_format_stats(user_id):
-    """Return [(mode, games, wins, losses, streak), ...] for a player."""
+    """Return [(mode, games, wins, losses), ...] for a player."""
     cursor.execute(
-        "SELECT mode, games, wins, losses, streak FROM format_stats WHERE discord_id=?",
+        "SELECT mode, games, wins, losses FROM format_stats WHERE discord_id=?",
         (user_id,),
     )
     return cursor.fetchall()
@@ -264,7 +305,7 @@ def get_format_stats(user_id):
 def get_bracket_record(user_id, bracket):
     """Aggregate a player's wins/losses across every format in a bracket."""
     wins = losses = 0
-    for mode, _games, w, l, _streak in get_format_stats(user_id):
+    for mode, _games, w, l in get_format_stats(user_id):
         if mode in GAME_MODES and get_bracket(mode) == bracket:
             wins += w
             losses += l

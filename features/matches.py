@@ -59,7 +59,7 @@ def _apply_result(match, outcome):
         streak_notes = []
         for player in winners:
             record_game(player.id, mode, "win")
-            streak = get_streak(player.id, mode)
+            streak = get_streak(player.id, bracket)
             bonus = streak_bonus(streak)
             player_gain = round(gain * (1 + bonus))
             after[player.id] = add_points(player.id, bracket, player_gain)

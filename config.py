@@ -91,7 +91,7 @@ RATING_DIFF_WEIGHT = 5
 MIN_GAIN = 10        # A win always pays out at least this much.
 MIN_LOSS = 5         # A loss always costs at least this much.
 
-# Win-streak bonus (same format). At STREAK_THRESHOLD consecutive wins a bonus
+# Win-streak bonus (same bracket, any mix of its formats). At STREAK_THRESHOLD consecutive wins a bonus
 # starts, growing STREAK_BONUS_PER_WIN each further win, capped at STREAK_BONUS_MAX.
 STREAK_THRESHOLD = 3
 STREAK_BONUS_PER_WIN = 0.05

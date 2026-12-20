@@ -1,4 +1,6 @@
 """Player stats and rankings: /stats, /leaderboard."""
+from typing import Optional
+
 import discord
 from discord import app_commands
 
@@ -7,9 +9,11 @@ from config import BRACKET_LABELS, BRACKETS, GAME_MODES, STREAK_THRESHOLD
 from db import (
     add_points,
     commit,
+    count_leaderboard,
     get_bracket_record,
     get_format_stats,
     get_leaderboard,
+    get_streak,
     get_player_name,
     get_points,
     is_registered,
@@ -20,6 +24,8 @@ from ranks import RANK_COLORS, rank_for_points, update_member_ranks
 BRACKET_CHOICES = [
     app_commands.Choice(name=BRACKET_LABELS[b], value=b) for b in BRACKETS
 ]
+
+LEADERBOARD_PAGE_SIZE = 10
 
 
 def build_profile_embed(user):
@@ -61,10 +67,14 @@ def build_profile_embed(user):
     for b in BRACKETS:
         pts = get_points(user_id, b)
         w, l = get_bracket_record(user_id, b)
-        rating_lines.append(
+        line = (
             f"**{BRACKET_LABELS[b]}** — {rank_for_points(pts)} · {pts} pts · "
             f"{w}W/{l}L ({win_rate(w, l)}%)"
         )
+        streak = get_streak(user_id, b)
+        if streak >= STREAK_THRESHOLD:
+            line += f" · 🔥 {streak} streak"
+        rating_lines.append(line)
     embed.add_field(name="Ratings", value="\n".join(rating_lines), inline=False)
 
     # Per-format breakdown (only formats actually played), ordered like GAME_MODES.
@@ -72,16 +82,93 @@ def build_profile_embed(user):
         order = list(GAME_MODES)
         rows.sort(key=lambda r: order.index(r[0]) if r[0] in order else len(order))
         lines = []
-        for mode, _games, w, l, streak in rows:
-            line = f"`{mode}` {w}W/{l}L ({win_rate(w, l)}%)"
-            if streak >= STREAK_THRESHOLD:
-                line += f" · 🔥 {streak} streak"
-            lines.append(line)
+        for mode, _games, w, l in rows:
+            lines.append(f"`{mode}` {w}W/{l}L ({win_rate(w, l)}%)")
         embed.add_field(name="By Format", value="\n".join(lines), inline=False)
     else:
         embed.add_field(name="By Format", value="*No games played yet.*", inline=False)
 
     return embed
+
+
+def build_leaderboard_embed(bracket, page):
+    """One page (LEADERBOARD_PAGE_SIZE players) of a bracket's leaderboard.
+
+    Returns (embed, page, total_pages); page is clamped into range.
+    """
+    total = count_leaderboard(bracket)
+    total_pages = max(1, -(-total // LEADERBOARD_PAGE_SIZE))
+    page = max(0, min(page, total_pages - 1))
+    offset = page * LEADERBOARD_PAGE_SIZE
+    rows = get_leaderboard(bracket, LEADERBOARD_PAGE_SIZE, offset)
+
+    embed = discord.Embed(
+        title=f"🏆 Leaderboard — {BRACKET_LABELS[bracket]}",
+        color=discord.Color.gold(),
+    )
+    if rows:
+        medals = ["🥇", "🥈", "🥉"]
+        lines = []
+        for i, (username, user_id, points) in enumerate(rows, start=offset):
+            rank = medals[i] if i < len(medals) else f"**{i + 1}.**"
+            wins, losses = get_bracket_record(user_id, bracket)
+            lines.append(
+                f"{rank} {username} — **{points}** · "
+                f"{wins}W/{losses}L ({win_rate(wins, losses)}%)"
+            )
+        embed.description = "\n".join(lines)
+    else:
+        embed.description = "*No ranked players yet.*"
+    embed.set_footer(text=f"Page {page + 1}/{total_pages} · {total} players")
+    return embed, page, total_pages
+
+
+class _LeaderboardView(discord.ui.View):
+    """Previous / Next buttons for /leaderboard. Only the person who ran it can page."""
+
+    def __init__(self, bracket, owner_id, page, total_pages):
+        super().__init__(timeout=300)
+        self.bracket = bracket
+        self.owner_id = owner_id
+        self.page = page
+        self.message = None
+        self._sync_buttons(total_pages)
+
+    def _sync_buttons(self, total_pages):
+        self.prev_btn.disabled = self.page <= 0
+        self.next_btn.disabled = self.page >= total_pages - 1
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "❌ Only the person who ran this can change pages — use `/leaderboard` yourself.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    async def _show(self, interaction, page):
+        embed, self.page, total_pages = build_leaderboard_embed(self.bracket, page)
+        self._sync_buttons(total_pages)
+        await interaction.response.edit_message(embed=embed, view=self)
+
+    @discord.ui.button(label="Previous", emoji="◀️", style=discord.ButtonStyle.secondary)
+    async def prev_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._show(interaction, self.page - 1)
+
+    @discord.ui.button(label="Next", emoji="▶️", style=discord.ButtonStyle.secondary)
+    async def next_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._show(interaction, self.page + 1)
+
+    async def on_timeout(self):
+        # Grey out the buttons once they stop working.
+        for item in self.children:
+            item.disabled = True
+        if self.message:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
 
 
 async def _apply_point_change(interaction, player, bracket, amount, sign):
@@ -118,48 +205,38 @@ async def _apply_point_change(interaction, player, bracket, amount, sign):
 
 
 def setup(bot):
-    @bot.tree.command(name="stats", description="View your profile card")
-    async def stats(interaction: discord.Interaction):
+    @bot.tree.command(name="stats", description="View your profile card, or another player's")
+    @app_commands.describe(player="Player to look up (leave empty for yourself)")
+    async def stats(interaction: discord.Interaction, player: Optional[discord.Member] = None):
         if not await ensure_queue_channel(interaction):
             return
 
-        if not is_registered(interaction.user.id):
-            await interaction.response.send_message(
-                "❌ You are not registered.",
-                ephemeral=True,
+        target = player or interaction.user
+        if not is_registered(target.id):
+            msg = (
+                "❌ You are not registered."
+                if target.id == interaction.user.id
+                else f"❌ {target.display_name} isn't registered."
             )
+            await interaction.response.send_message(msg, ephemeral=True)
             return
 
-        await interaction.response.send_message(embed=build_profile_embed(interaction.user))
+        await interaction.response.send_message(embed=build_profile_embed(target))
 
-    @bot.tree.command(name="leaderboard", description="View the top players in a bracket")
+    @bot.tree.command(name="leaderboard", description="View the players in a bracket, ranked by points")
     @app_commands.choices(bracket=BRACKET_CHOICES)
     async def leaderboard(interaction: discord.Interaction, bracket: app_commands.Choice[str]):
         if not await ensure_queue_channel(interaction):
             return
 
-        rows = get_leaderboard(bracket.value)
+        embed, page, total_pages = build_leaderboard_embed(bracket.value, 0)
+        if total_pages <= 1:
+            await interaction.response.send_message(embed=embed)
+            return
 
-        embed = discord.Embed(
-            title=f"🏆 Leaderboard — {BRACKET_LABELS[bracket.value]}",
-            color=discord.Color.gold(),
-        )
-
-        if rows:
-            medals = ["🥇", "🥈", "🥉"]
-            lines = []
-            for i, (username, user_id, points) in enumerate(rows):
-                rank = medals[i] if i < len(medals) else f"**{i + 1}.**"
-                wins, losses = get_bracket_record(user_id, bracket.value)
-                lines.append(
-                    f"{rank} {username} — **{points}** · "
-                    f"{wins}W/{losses}L ({win_rate(wins, losses)}%)"
-                )
-            embed.description = "\n".join(lines)
-        else:
-            embed.description = "*No ranked players yet.*"
-
-        await interaction.response.send_message(embed=embed)
+        view = _LeaderboardView(bracket.value, interaction.user.id, page, total_pages)
+        await interaction.response.send_message(embed=embed, view=view)
+        view.message = await interaction.original_response()
 
     @bot.tree.command(
         name="punish",

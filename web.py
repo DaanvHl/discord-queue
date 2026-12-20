@@ -95,6 +95,41 @@ def _most_active(limit=10):
         conn.close()
 
 
+def _summary():
+    """Season totals for the stats page: players, matches per bracket, top maps."""
+    conn = _connect()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT COUNT(*) FROM players")
+        players = cur.fetchone()[0]
+        cur.execute("SELECT bracket, COUNT(*) FROM matches GROUP BY bracket")
+        per_bracket = {b: 0 for b in BRACKETS}
+        for bracket, count in cur.fetchall():
+            per_bracket[bracket] = count
+        cur.execute("SELECT COUNT(*) FROM matches WHERE winner = 'draw'")
+        draws = cur.fetchone()[0]
+        cur.execute(
+            """
+            SELECT game_map, COUNT(*) AS n
+            FROM matches
+            WHERE game_map IS NOT NULL AND game_map != ''
+            GROUP BY game_map
+            ORDER BY n DESC, game_map
+            LIMIT 5
+            """
+        )
+        maps = [{"map": m, "games": n} for m, n in cur.fetchall()]
+        return {
+            "players": players,
+            "matches": sum(per_bracket.values()),
+            "draws": draws,
+            "per_bracket": per_bracket,
+            "top_maps": maps,
+        }
+    finally:
+        conn.close()
+
+
 def _matches(limit=50):
     """Recent matches, newest first, with parsed rosters and team averages."""
     conn = _connect()
@@ -153,6 +188,10 @@ async def _handle_active(request):
 
 async def _handle_matches(request):
     return web.json_response(_matches())
+
+
+async def _handle_summary(request):
+    return web.json_response(_summary())
 
 
 # --- Setups pick & ban callback (only wired up when the feature is enabled) ---
@@ -218,6 +257,8 @@ def build_app():
     app.router.add_get("/api/leaderboard", _handle_leaderboard)
     app.router.add_get("/api/active", _handle_active)
     app.router.add_get("/api/matches", _handle_matches)
+    app.router.add_get("/api/summary", _handle_summary)
+    app.router.add_static("/assets/", os.path.join(WEB_DIR, "assets"))
     if SETUPS_ENABLED:
         app.router.add_post("/setups-callback", _handle_setups_callback)
     return app
